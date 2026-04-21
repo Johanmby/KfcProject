@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KFC - Kentucky Fried Chicken</title>
+    <meta name="description" content="Disfruta del mejor pollo frito estilo Kentucky.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="#" class="logo">
+                <h1>KFC</h1>
+            </a>
+            <div class="nav-links">
+                <a href="#menu">Menú</a>
+                <a href="#promos">Promociones</a>
+            </div>
+            <div class="auth-actions" id="authActions">
+                <!-- Se llena dinámicamente con JS -->
+            </div>
+            <button class="mobile-menu-btn" aria-label="Menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="hero" id="home">
+        <div class="hero-content">
+            <div class="hero-text reveal">
+                <h2 class="badge">NUEVO SABOR</h2>
+                <h1 class="hero-title">El crujido que <span class="text-red">despierta</span> tus sentidos.</h1>
+                <p class="hero-desc">Receta original, extra crujiente. Hecho fresco cada día para ti. Atrévete a probar la leyenda.</p>
+                <div class="hero-actions">
+                    <a href="#menu" class="btn btn-primary btn-lg">Pide a domicilio</a>
+                </div>
+            </div>
+            <div class="hero-image-wrapper reveal">
+                <div class="glow-effect"></div>
+                <img src="assets/hero.png" alt="Cubo de Pollo Frito KFC" class="hero-img floating">
+            </div>
+        </div>
+    </header>
+
+    <!-- Menu Highlights Section -->
+    <section class="menu-section" id="menu">
+        <div class="section-header reveal">
+            <h2>Nuestros Favoritos</h2>
+            <p>Los clásicos de siempre con la calidad inigualable de KFC.</p>
+        </div>
+        
+        <div class="menu-grid" id="menuGrid">
+            <!-- Los productos se cargan dinámicamente aquí -->
+        </div>
+    </section>
+
+    <!-- Promo Banner -->
+    <section class="promo-banner reveal" id="promos">
+        <div class="promo-content">
+            <h2>Descarga la App de KFC</h2>
+            <p>Obtén ofertas exclusivas, acumula puntos y disfruta de envíos gratis en tu primer pedido.</p>
+            <div class="store-buttons">
+                <button class="btn btn-outline-light">App Store</button>
+                <button class="btn btn-outline-light">Google Play</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal del Carrito -->
+    <div id="cartModal" class="cart-modal">
+        <div class="cart-content">
+            <div class="cart-header">
+                <h2>Tu Pedido</h2>
+                <button class="close-btn" onclick="toggleCart()">✕</button>
+            </div>
+            <div class="cart-items" id="cartItems">
+                <!-- Items del carrito -->
+            </div>
+            <div class="cart-footer">
+                <div class="cart-total">
+                    <span>Total:</span>
+                    <strong id="cartTotalVal">$0</strong>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="goToCheckout()" id="checkoutBtn">Ir a Pagar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer (Igual que antes) -->
+    <footer class="footer">
+        <div class="footer-bottom">
+            <p>&copy; 2026 KFC. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="store.js"></script>
+    <script src="script.js"></script>
+    <script>
+        // Lógica de Renderizado y Estado
+        const authActions = document.getElementById('authActions');
+        const menuGrid = document.getElementById('menuGrid');
+        const user = AppStore.getCurrentUser();
+
+        function updateNavbar() {
+            if (user) {
+                if (user.role === 'admin') {
+                    authActions.innerHTML = `
+                        <a href="admin.html" class="btn btn-outline nav-btn">Ir al Panel</a>
+                        <button onclick="logout()" class="btn btn-secondary nav-btn" style="margin-left:10px;">Salir</button>
+                    `;
+                } else {
+                    authActions.innerHTML = `
+                        <span style="margin-right:15px; color:var(--text-muted);">Hola, ${user.username}</span>
+                        <button onclick="toggleCart()" class="btn btn-primary nav-btn">🛒 <span id="cartCount">0</span></button>
+                        <button onclick="logout()" class="btn btn-secondary nav-btn" style="margin-left:10px;">Salir</button>
+                    `;
+                    updateCartCount();
+                }
+            } else {
+                authActions.innerHTML = `
+                    <a href="login.html" class="btn btn-primary nav-btn">Ingresar / Registrarse</a>
+                `;
+            }
+        }
+
+        function logout() {
+            AppStore.logout();
+            window.location.reload();
+        }
+
+        function renderProducts() {
+            const products = AppStore.getProducts();
+            menuGrid.innerHTML = '';
+            products.forEach((p, index) => {
+                const isOutOfStock = p.stock <= 0;
+                const delay = index * 0.1;
+                let btnHtml = '';
+                
+                if (user && user.role === 'admin') {
+                    btnHtml = `<button class="btn btn-block btn-secondary" disabled>Solo usuarios compran</button>`;
+                } else if (isOutOfStock) {
+                    btnHtml = `<button class="btn btn-block btn-outline" disabled style="color:var(--kfc-red); border-color:var(--kfc-red);">Agotado</button>`;
+                } else {
+                    btnHtml = `<button class="btn btn-block btn-secondary" onclick="addToCart('${p.id}')">Agregar al pedido</button>`;
+                }
+
+                menuGrid.innerHTML += `
+                    <div class="menu-card reveal active" style="transition-delay: ${delay}s;">
+                        <div class="card-img-wrapper">
+                            <img src="${p.image}" alt="${p.name}" class="card-img ${isOutOfStock ? 'grayscale' : ''}">
+                        </div>
+                        <div class="card-info">
+                            <div class="card-header">
+                                <h3>${p.name}</h3>
+                                <span class="price">$${p.price.toLocaleString('es-CO')}</span>
+                            </div>
+                            <p>${p.description}</p>
+                            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;">Stock disponible: ${p.stock}</p>
+                            ${btnHtml}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function addToCart(productId) {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+            const res = AppStore.addToCart(productId);
+            if (res.success) {
+                updateCartCount();
+                renderCart();
+                toggleCart(true); // Abrir carrito para confirmar
+            } else {
+                alert(res.message);
+            }
+        }
+
+        function updateCartCount() {
+            if(!user || user.role==='admin') return;
+            const cart = AppStore.getCart();
+            const count = cart.reduce((acc, item) => acc + item.quantity, 0);
+            document.getElementById('cartCount').innerText = count;
+        }
+
+        function toggleCart(forceOpen = false) {
+            const modal = document.getElementById('cartModal');
+            if (forceOpen === true) {
+                modal.classList.add('active');
+            } else {
+                modal.classList.toggle('active');
+            }
+            if (modal.classList.contains('active')) {
+                renderCart();
+            }
+        }
+
+        function renderCart() {
+            const cart = AppStore.getCart();
+            const cartItems = document.getElementById('cartItems');
+            const cartTotalVal = document.getElementById('cartTotalVal');
+            const checkoutBtn = document.getElementById('checkoutBtn');
+            
+            cartItems.innerHTML = '';
+            let total = 0;
+
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<p style="text-align:center; color:var(--text-muted); margin-top:50px;">Tu carrito está vacío</p>';
+                checkoutBtn.disabled = true;
+            } else {
+                checkoutBtn.disabled = false;
+                cart.forEach(item => {
+                    total += item.price * item.quantity;
+                    cartItems.innerHTML += `
+                        <div class="cart-item">
+                            <img src="${item.image}" alt="${item.name}">
+                            <div class="item-details">
+                                <h4>${item.name}</h4>
+                                <p>$${item.price.toLocaleString('es-CO')} x ${item.quantity}</p>
+                            </div>
+                            <button class="remove-btn" onclick="AppStore.removeFromCart('${item.id}'); renderCart(); updateCartCount();">🗑️</button>
+                        </div>
+                    `;
+                });
+            }
+            cartTotalVal.innerText = '$' + total.toLocaleString('es-CO');
+        }
+
+        function goToCheckout() {
+            window.location.href = 'checkout.html';
+        }
+
+        // Init
+        updateNavbar();
+        renderProducts();
+    </script>
+</body>
+</html>

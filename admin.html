@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KFC - Panel de Administración</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        body { padding-top: 100px; }
+        .admin-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .table-wrapper {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        th {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .product-cell {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .product-img {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 5px;
+        }
+        .edit-input {
+            width: 100px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.2);
+            color: white;
+        }
+        .edit-input:focus { border-color: var(--kfc-red); outline: none; }
+        .stock-low { color: #ffaa00; }
+        .stock-out { color: var(--kfc-red); font-weight: bold; }
+    </style>
+</head>
+<body>
+    <nav class="navbar scrolled">
+        <div class="nav-container">
+            <a href="#" class="logo"><h1>KFC Admin</h1></a>
+            <div class="nav-links">
+                <span id="adminName" style="color:var(--kfc-red); font-weight: bold;"></span>
+            </div>
+            <button id="logoutBtn" class="btn btn-outline">Cerrar Sesión</button>
+        </div>
+    </nav>
+
+    <div class="admin-container reveal active">
+        <div class="header-actions">
+            <h2>Gestión de Inventario</h2>
+            <button class="btn btn-primary" onclick="loadProducts()">Refrescar</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Producto</th>
+                        <th>Precio (COP)</th>
+                        <th>Stock Actual</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="productTable">
+                    <!-- Productos dinámicos -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="store.js"></script>
+    <script>
+        // Verificar Autenticación
+        const user = AppStore.getCurrentUser();
+        if (!user || user.role !== 'admin') {
+            window.location.href = 'login.html';
+        }
+        document.getElementById('adminName').innerText = 'Hola, ' + user.username;
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            AppStore.logout();
+            window.location.href = 'index.html';
+        });
+
+        // Cargar productos
+        function loadProducts() {
+            const products = AppStore.getProducts();
+            const tbody = document.getElementById('productTable');
+            tbody.innerHTML = '';
+
+            products.forEach(p => {
+                let stockClass = p.stock === 0 ? 'stock-out' : (p.stock < 10 ? 'stock-low' : '');
+                let row = `
+                    <tr>
+                        <td>
+                            <div class="product-cell">
+                                <img src="${p.image}" class="product-img">
+                                <strong>${p.name}</strong>
+                            </div>
+                        </td>
+                        <td>
+                            <input type="number" id="price-${p.id}" class="edit-input" value="${p.price}">
+                        </td>
+                        <td>
+                            <input type="number" id="stock-${p.id}" class="edit-input ${stockClass}" value="${p.stock}">
+                        </td>
+                        <td>
+                            <button class="btn btn-secondary" onclick="saveChanges('${p.id}')">Guardar</button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        function saveChanges(id) {
+            const newPrice = document.getElementById(`price-${id}`).value;
+            const newStock = document.getElementById(`stock-${id}`).value;
+            AppStore.updatePrice(id, newPrice);
+            AppStore.updateStock(id, newStock);
+            alert('Producto actualizado correctamente');
+            loadProducts();
+        }
+
+        // Inicializar
+        loadProducts();
+    </script>
+</body>
+</html>
